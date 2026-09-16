@@ -1,0 +1,101 @@
+import { AXIS_STEPS, DEFAULT_AXIS_STEP, type AxisStepMin } from "./constants";
+
+function parseAxisStep(raw: string | null): AxisStepMin | null {
+  const n = Number(raw);
+  if (Number.isInteger(n) && n >= AXIS_STEPS[0] && n <= AXIS_STEPS[1]) return n;
+  return null;
+}
+
+export function readStoredUsername(): string {
+  if (typeof window === "undefined") return "guest";
+
+  const raw = localStorage.getItem("flora_user");
+  if (!raw) return "guest";
+
+  try {
+    const parsed = JSON.parse(raw) as { username?: unknown };
+    const username =
+      typeof parsed.username === "string" ? parsed.username.trim() : "";
+    return username || "guest";
+  } catch {
+    return "guest";
+  }
+}
+
+export function getTimelineScaleStorageKey(username: string) {
+  return `flora.timelineScale.${username}`;
+}
+
+export function getHiddenRowsStorageKey(username: string) {
+  return `flora.hiddenRows.${username}`;
+}
+
+export function getVisibleRowsStorageKey(username: string) {
+  return `flora.visibleRows.${username}`;
+}
+
+export function getChartVisibilityStorageKey(username: string) {
+  return `flora.chartVisible.${username}`;
+}
+
+export function readTimelineScaleForUser(username: string): AxisStepMin {
+  if (typeof window === "undefined") return DEFAULT_AXIS_STEP;
+
+  const userStep = parseAxisStep(
+    localStorage.getItem(getTimelineScaleStorageKey(username)),
+  );
+  if (userStep != null) return userStep;
+
+  const legacyStep = parseAxisStep(localStorage.getItem("flora.timelineScale"));
+  return legacyStep ?? DEFAULT_AXIS_STEP;
+}
+
+export function readHiddenRowsForUser(username: string): string[] {
+  if (typeof window === "undefined") return [];
+
+  const keys = [
+    getHiddenRowsStorageKey(username),
+    "flora.hiddenRows",
+  ];
+
+  for (const key of keys) {
+    const raw = localStorage.getItem(key);
+    if (!raw) continue;
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      if (!Array.isArray(parsed)) continue;
+      return parsed
+        .map(item => (typeof item === "string" ? item.trim() : ""))
+        .filter(Boolean);
+    } catch {
+      // ignore invalid localStorage payload
+    }
+  }
+
+  return [];
+}
+
+export function readVisibleRowsForUser(username: string): string[] | null {
+  if (typeof window === "undefined") return null;
+
+  const keys = [
+    getVisibleRowsStorageKey(username),
+    "flora.visibleRows",
+  ];
+
+  for (const key of keys) {
+    const raw = localStorage.getItem(key);
+    if (!raw) continue;
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      if (!Array.isArray(parsed)) continue;
+      return parsed
+        .map(item => (typeof item === "string" ? item.trim() : ""))
+        .filter(Boolean);
+    } catch {
+      // ignore invalid localStorage payload
+    }
+  }
+
+  return null;
+}
